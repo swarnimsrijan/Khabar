@@ -43,7 +43,8 @@ Needs JDK 21+ and Docker (Colima on macOS: `colima start --memory 6`).
 ```sh
 cd services
 cp .env.example .env        # replace every change-me (openssl rand -hex 24)
-./gradlew test              # all modules; Testcontainers needs Docker
+./gradlew test              # unit and service tests, all modules (Testcontainers needs Docker)
+./gradlew integrationTest   # starts every service from its jar and tests them together (~1 min)
 
 ./gradlew :service-registry:bootRun   # terminal 1
 ./gradlew :config-server:bootRun      # terminal 2
