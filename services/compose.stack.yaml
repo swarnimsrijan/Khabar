@@ -1,0 +1,71 @@
+# The whole platform in containers, on one private network:
+#   ./gradlew bootJar && docker-compose -f compose.stack.yaml up -d --build
+# Only the API gateway is published, on 127.0.0.1:8080. Everything else
+# (registry, config, services, management ports, databases) stays on the
+# compose network. Secrets come from .env (see .env.example).
+include:
+  - compose.yaml # postgres (pgvector) and valkey
+
+x-service: &service
+  restart: unless-stopped
+  environment: &service-env
+    EUREKA_PASSWORD: '${EUREKA_PASSWORD:?set EUREKA_PASSWORD in .env}'
+    CONFIG_PASSWORD: '${CONFIG_PASSWORD:?set CONFIG_PASSWORD in .env}'
+    EUREKA_URL: 'http://khabar:${EUREKA_PASSWORD}@service-registry:8761/eureka/'
+    CONFIG_SERVER_URL: 'http://config-server:8888'
+    # Register by service name, which resolves on the compose network.
+    EUREKA_INSTANCE_PREFERIPADDRESS: 'false'
+  labels:
+    org.springframework.boot.ignore: 'true'
+
+services:
+  service-registry:
+    <<: *service
+    build: { context: ., args: { SERVICE: service-registry } }
+    image: 'khabar/service-registry:dev'
+    environment:
+      <<: *service-env
+      PORT: '8761'
+      INSTANCE_HOSTNAME: service-registry
+
+  config-server:
+    <<: *service
+    build: { context: ., args: { SERVICE: config-server } }
+    image: 'khabar/config-server:dev'
+    environment:
+      <<: *service-env
+      PORT: '8888'
+      EUREKA_INSTANCE_HOSTNAME: config-server
+    depends_on:
+      service-registry: { condition: service_healthy }
+
+  article-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: article-service } }
+    image: 'khabar/article-service:dev'
+    environment:
+      <<: *service-env
+      PORT: '8101'
+      EUREKA_INSTANCE_HOSTNAME: article-service
+      SPRING_DATASOURCE_URL: 'jdbc:postgresql://postgres:5432/khabar'
+      SPRING_DATASOURCE_USERNAME: khabar
+      SPRING_DATASOURCE_PASSWORD: '${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}'
+      SPRING_DATA_REDIS_HOST: valkey
+      SPRING_DATA_REDIS_PORT: '6379'
+    depends_on:
+      config-server: { condition: service_healthy }
+      postgres: { condition: service_started }
+      valkey: { condition: service_started }
+
+  api-gateway:
+    <<: *service
+    build: { context: ., args: { SERVICE: api-gateway } }
+    image: 'khabar/api-gateway:dev'
+    environment:
+      <<: *service-env
+      PORT: '8080'
+      EUREKA_INSTANCE_HOSTNAME: api-gateway
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      config-server: { condition: service_healthy }
