@@ -1,0 +1,49 @@
+# Error reporting server: GlitchTip (open source, Sentry protocol), with its own database.
+# Use together with the stack:
+#   docker-compose -f compose.stack.yaml -f compose.errors.yaml up -d --build
+# UI: http://127.0.0.1:8000 (published on 127.0.0.1 only). Sign-up is off; create the
+# admin with:  docker-compose -f compose.stack.yaml -f compose.errors.yaml exec glitchtip ./manage.py createsuperuser
+# then create an organization and project in the UI, and put its DSN (with the host
+# replaced by glitchtip:8000) in .env as SENTRY_DSN.
+services:
+  glitchtip-db:
+    image: 'postgres:18-alpine'
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: glitchtip
+      POSTGRES_USER: glitchtip
+      POSTGRES_PASSWORD: '${GLITCHTIP_DB_PASSWORD:?set GLITCHTIP_DB_PASSWORD in .env}'
+    volumes:
+      - glitchtip-db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U glitchtip -d glitchtip']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+  glitchtip:
+    image: 'glitchtip/glitchtip:7.0.1'
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: 'postgres://glitchtip:${GLITCHTIP_DB_PASSWORD}@glitchtip-db:5432/glitchtip'
+      SECRET_KEY: '${GLITCHTIP_SECRET_KEY:?set GLITCHTIP_SECRET_KEY in .env}'
+      GLITCHTIP_DOMAIN: 'http://127.0.0.1:8000'
+      DEFAULT_FROM_EMAIL: 'glitchtip@localhost'
+      ENABLE_USER_REGISTRATION: 'false'
+      ENABLE_ORGANIZATION_CREATION: 'false'
+      GLITCHTIP_MAX_EVENT_LIFE_DAYS: '30'
+      PORT: '8000'
+      # Task queue and cache: the stack's Valkey, database 1 (the services use 0).
+      VALKEY_URL: 'redis://valkey:6379/1'
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      glitchtip-db: { condition: service_healthy }
+      valkey: { condition: service_started }
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+volumes:
+  glitchtip-db-data:
