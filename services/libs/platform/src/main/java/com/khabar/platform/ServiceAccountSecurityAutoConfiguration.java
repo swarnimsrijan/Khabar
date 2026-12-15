@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
@@ -26,10 +27,10 @@ public class ServiceAccountSecurityAutoConfiguration {
 	static final int MIN_PASSWORD_LENGTH = 16;
 
 	@Bean
-	SecurityFilterChain serviceAccountSecurityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain serviceAccountSecurityFilterChain(HttpSecurity http, Environment env) throws Exception {
 		return PlatformSecurityAutoConfiguration.stateless(http)
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers(PlatformSecurityAutoConfiguration.PROBES).permitAll()
+				.requestMatchers(PlatformSecurityAutoConfiguration.publicRequests(env)).permitAll()
 				.anyRequest().hasRole("SERVICE"))
 			.httpBasic(Customizer.withDefaults())
 			.build();
