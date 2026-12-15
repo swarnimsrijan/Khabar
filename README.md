@@ -1,2 +1,60 @@
 # Khabar
-Personalized news website 
+
+Personalized news intelligence: what happened, why, what came before, who is
+connected, and what it might mean for you. Every claim links to its sources;
+reported facts, analysis and forecasts are labelled separately.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `services/` | Java 21 microservices (Spring Boot 4.2, Spring Cloud 2026.0), one Gradle multi-project build |
+| `services/libs/platform` | Shared library: bounded virtual-thread concurrency, deny-by-default security, request ids |
+| `apps/web` | Vue web app (planned) |
+| `apps/mobile` | Flutter app (planned) |
+
+### Services
+
+| Service | Port (local) | Role |
+|---|---|---|
+| `service-registry` | 8761 | Eureka registry; services register and discover each other by name |
+| `config-server` | 8888 | Central non-secret configuration (native profile, baked into the image) |
+| `api-gateway` | 8080 | Single entry point for clients; routes `/v1/**` to services through the registry |
+| `article-service` | 8101 | Articles, stories and embeddings (PostgreSQL + pgvector, Valkey) |
+
+Each service exposes `/livez` and `/readyz` on its main port; metrics are on a
+separate management port (main port + 1000, e.g. 9101) that is never published.
+Everything binds to `127.0.0.1` by default.
+
+## Concurrency model
+
+- Every request and background task runs on a **virtual thread**
+  (`spring.threads.virtual.enabled=true`), so blocking I/O is cheap.
+- What those threads wait on is **bounded**: database pools, statement
+  timeouts, HTTP connect/read timeouts, and `BoundedExecutor` for fan-out work
+  (for example polling many feeds) with a per-task deadline.
+- Services are stateless; scale them by running more instances. They register
+  with Eureka and the gateway load-balances across instances.
+
+## Run locally
+
+Needs JDK 21+ and Docker (Colima on macOS: `colima start --memory 6`).
+
+```sh
+cd services
+cp .env.example .env        # replace every change-me (openssl rand -hex 24)
+./gradlew test              # all modules; Testcontainers needs Docker
+
+./gradlew :service-registry:bootRun   # terminal 1
+./gradlew :config-server:bootRun      # terminal 2
+./gradlew :article-service:bootRun    # terminal 3 (starts compose.yaml)
+./gradlew :api-gateway:bootRun        # terminal 4
+```
+
+The Eureka dashboard is http://127.0.0.1:8761 (user `khabar`, `EUREKA_PASSWORD`).
+
+## Adding a service
+
+Create `services/<name>/build.gradle.kts` (it is picked up automatically),
+depend on `project(":libs:platform")`, add the Eureka and config clients, give
+it its own port and database schema, and add a gateway route.
