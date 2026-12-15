@@ -31,6 +31,16 @@ class ServiceRegistryApplicationTests {
 		assertThat(status("/readyz", null, null)).isEqualTo(200);
 	}
 
+	@org.springframework.beans.factory.annotation.Value("${local.management.port}")
+	int managementPort;
+
+	@Test
+	void managementPortServesHealthWithoutCredentials() {
+		int status = RestClient.create().get().uri("http://127.0.0.1:" + managementPort + "/actuator/health")
+			.retrieve().toBodilessEntity().getStatusCode().value();
+		assertThat(status).isEqualTo(200);
+	}
+
 	@Test
 	void registryRequiresCredentials() {
 		assertThat(status("/eureka/apps", null, null)).isEqualTo(401);

@@ -84,6 +84,28 @@ class ApiGatewayApplicationTests {
 		assertThat(seenRequestId.get()).matches("[0-9a-f-]{36}");
 	}
 
+	@org.springframework.beans.factory.annotation.Value("${local.management.port}")
+	int managementPort;
+
+	@Test
+	void unroutedApiPathsReportNotFoundInsteadOfForbidden() {
+		int status = client().get().uri("/v1/no-such-service/1").retrieve().toBodilessEntity().getStatusCode().value();
+		assertThat(status).isEqualTo(404);
+	}
+
+	@Test
+	void managementPortServesHealthWithoutCredentials() {
+		int status = RestClient.create().get().uri("http://127.0.0.1:" + managementPort + "/actuator/health")
+			.retrieve().toBodilessEntity().getStatusCode().value();
+		assertThat(status).isEqualTo(200);
+	}
+
+	@Test
+	void actuatorIsNotOnThePublicPort() {
+		int status = client().get().uri("/actuator/health").retrieve().toBodilessEntity().getStatusCode().value();
+		assertThat(status).isIn(403, 404);
+	}
+
 	@Test
 	void unknownPathsAreDenied() {
 		int status = client().get().uri("/eureka/apps").retrieve().toBodilessEntity().getStatusCode().value();

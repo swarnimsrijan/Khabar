@@ -3,6 +3,7 @@ package com.khabar.gateway;
 import com.khabar.platform.PlatformSecurityAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -15,10 +16,10 @@ import org.springframework.security.web.SecurityFilterChain;
 class GatewaySecurityConfig {
 
 	@Bean
-	SecurityFilterChain gatewaySecurityFilterChain(HttpSecurity http) throws Exception {
+	SecurityFilterChain gatewaySecurityFilterChain(HttpSecurity http, Environment env) throws Exception {
 		return PlatformSecurityAutoConfiguration.stateless(http)
 			.authorizeHttpRequests(auth -> auth
-				.requestMatchers(PlatformSecurityAutoConfiguration.PROBES).permitAll()
+				.requestMatchers(PlatformSecurityAutoConfiguration.publicRequests(env)).permitAll()
 				.requestMatchers("/v1/**").permitAll()
 				.anyRequest().denyAll())
 			.build();
