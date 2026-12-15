@@ -1,0 +1,53 @@
+# promtool test rules observability/prometheus/tests/khabar_test.yml
+rule_files:
+  - ../rules/khabar.yml
+evaluation_interval: 1m
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="khabar-services", application="ARTICLE-SERVICE", instance="article-service:9101"}'
+        values: '1 1 0 0 0'
+      - series: 'up{job="khabar-services", application="API-GATEWAY", instance="api-gateway:9080"}'
+        values: '1 1 1 1 1'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels: { severity: critical, job: khabar-services, application: ARTICLE-SERVICE, instance: 'article-service:9101' }
+            exp_annotations:
+              summary: 'ARTICLE-SERVICE (article-service:9101) is down'
+              description: 'Prometheus could not scrape article-service:9101 for 1 minute.'
+      - eval_time: 4m
+        alertname: ServiceMissingFromRegistry
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{application="API-GATEWAY", status="200"}'
+        values: '0+90x15'
+      - series: 'http_server_requests_seconds_count{application="API-GATEWAY", status="503"}'
+        values: '0+10x15'
+    alert_rule_test:
+      - eval_time: 12m
+        alertname: HighErrorRate
+        exp_alerts:
+          - exp_labels: { severity: warning, application: API-GATEWAY }
+            exp_annotations:
+              summary: 'API-GATEWAY: more than 5% of requests fail with 5xx'
+  - interval: 1m
+    input_series:
+      # article-service deregisters after 5 minutes: its series stops.
+      - series: 'up{job="khabar-services", application="ARTICLE-SERVICE", instance="article-service:9101"}'
+        values: '1 1 1 1 1'
+      - series: 'up{job="khabar-services", application="API-GATEWAY", instance="api-gateway:9080"}'
+        values: '1+0x20'
+    alert_rule_test:
+      - eval_time: 11m
+        alertname: ServiceDisappeared
+        exp_alerts:
+          - exp_labels: { severity: critical, application: ARTICLE-SERVICE }
+            exp_annotations:
+              summary: 'ARTICLE-SERVICE has no running instances'
+              description: 'ARTICLE-SERVICE was scraped in the last 15 minutes and has no targets now.'
+      - eval_time: 4m
+        alertname: ServiceDisappeared
+        exp_alerts: []

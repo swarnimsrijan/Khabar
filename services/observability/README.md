@@ -1,0 +1,66 @@
+# Observability
+
+Metrics and alerting for the container stack (open source: Prometheus, Alertmanager, Grafana).
+
+```sh
+cd services
+./gradlew bootJar
+docker-compose -f compose.stack.yaml -f compose.observability.yaml up -d --build
+```
+
+| UI | URL | Login |
+|---|---|---|
+| Grafana | http://127.0.0.1:3000 | `admin` / `GRAFANA_ADMIN_PASSWORD` from `.env` |
+| Prometheus | http://127.0.0.1:9090 | none (loopback only) |
+| Alertmanager | http://127.0.0.1:9093 | none (loopback only) |
+
+All three are published on `127.0.0.1` only. In a shared environment put them behind an SSH
+tunnel or SSO; never publish them.
+
+## How it works
+
+- Every service exposes Micrometer metrics at `/actuator/prometheus` on its **management port**
+  (main port + 1000), which is never published.
+- Services advertise that port in their Eureka metadata (`managementPort`). Prometheus uses
+  `eureka_sd_configs` (with the registry's service account, passed as a compose secret), so new
+  services and extra instances are scraped automatically. The registry itself is scraped statically.
+- Latency histograms (`http.server.requests`) are on for every service (shared config from the
+  config server; the registry sets it locally), so p95/p99 come from real buckets.
+
+## Dashboards
+
+`grafana/dashboards/khabar-services.json` (folder **Khabar**, provisioned read-only): instances
+up, requests per second, 5xx ratio, p95/p99 latency, heap, platform threads, database pool, CPU.
+Filter by service with the `Service` variable. To change it, edit the JSON (or export from the
+UI) and rebuild the Grafana image.
+
+## Alerts
+
+`prometheus/rules/khabar.yml`:
+
+| Alert | Fires when |
+|---|---|
+| `ServiceDown` | a target cannot be scraped for 1 min |
+| `ServiceMissingFromRegistry` | the gateway is not registered for 2 min |
+| `HighErrorRate` | more than 5% 5xx for 5 min |
+| `HighLatencyP95` | p95 above 500 ms for 10 min |
+| `JvmHeapNearlyFull` | heap above 90% for 10 min |
+| `DatabasePoolExhausted` | requests wait for DB connections for 5 min |
+
+Alertmanager groups them; add a receiver (email, Slack, webhook) in
+`alertmanager/alertmanager.yml` to be notified.
+
+## Checks
+
+```sh
+export COPYFILE_DISABLE=1   # macOS tar: no ._ files
+# config + rules
+tar -C observability/prometheus -cf - prometheus.yml rules tests | docker run --rm -i --entrypoint sh prom/prometheus:v3.17.0 -c \
+  'mkdir -p /tmp/p && tar -xf - -C /tmp/p && cd /tmp/p && sed -i "s#/etc/prometheus/rules#rules#; s#/run/secrets/eureka_password#pw#" prometheus.yml && echo x > pw \
+   && promtool check config prometheus.yml && cd tests && promtool test rules khabar_test.yml'
+# alertmanager
+tar -C observability/alertmanager -cf - alertmanager.yml | docker run --rm -i --entrypoint sh prom/alertmanager:v0.35.1 -c \
+  'mkdir -p /tmp/a && tar -xf - -C /tmp/a && amtool check-config /tmp/a/alertmanager.yml'
+```
+
+Coming next: error reporting (Sentry SDK, GlitchTip), logs (Loki) and traces (Tempo).
