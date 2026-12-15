@@ -1,0 +1,63 @@
+# Metrics and alerting for the container stack. Use together with it:
+#   docker-compose -f compose.stack.yaml -f compose.observability.yaml up -d --build
+# UIs are published on 127.0.0.1 only:
+#   Grafana      http://127.0.0.1:3000  (admin / GRAFANA_ADMIN_PASSWORD)
+#   Prometheus   http://127.0.0.1:9090
+#   Alertmanager http://127.0.0.1:9093
+services:
+  prometheus:
+    build: ./observability/prometheus
+    image: 'khabar/prometheus:dev'
+    restart: unless-stopped
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d'
+    secrets:
+      - eureka_password
+    volumes:
+      - prometheus-data:/prometheus
+    ports:
+      - '127.0.0.1:9090:9090'
+    depends_on:
+      service-registry: { condition: service_healthy }
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+  alertmanager:
+    build: ./observability/alertmanager
+    image: 'khabar/alertmanager:dev'
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:9093:9093'
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+  grafana:
+    build: ./observability/grafana
+    image: 'khabar/grafana:dev'
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: '${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD in .env}'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_SERVER_ROOT_URL: 'http://127.0.0.1:3000'
+    volumes:
+      - grafana-data:/var/lib/grafana
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      - prometheus
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+secrets:
+  eureka_password:
+    environment: EUREKA_PASSWORD
+
+volumes:
+  prometheus-data:
+  grafana-data:
