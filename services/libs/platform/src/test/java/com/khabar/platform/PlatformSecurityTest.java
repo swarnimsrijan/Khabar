@@ -9,7 +9,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -20,7 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 /** The shared security defaults, exercised in a real (mock) servlet app. */
 class PlatformSecurityTest {
 
-	@SpringBootApplication
+	// No component scan: test apps in this package must not pick each other up.
+	@SpringBootConfiguration
+	@EnableAutoConfiguration
 	@RestController
 	static class App {
 

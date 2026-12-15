@@ -67,6 +67,19 @@ docker-compose -f compose.stack.yaml down             # add -v to also delete th
 
 With `bootRun`, the Eureka dashboard is http://127.0.0.1:8761 (user `khabar`, `EUREKA_PASSWORD`).
 
+### Error reporting (Sentry SDK → self-hosted GlitchTip)
+
+Every service carries the Sentry SDK through `libs/platform`. It stays off until `SENTRY_DSN` is set.
+Before an event leaves a service it is scrubbed: only `accept`, `content-type`, `user-agent` and
+`x-request-id` headers are kept; query strings are dropped from the request, from URLs in exception
+messages and from HTTP breadcrumbs; cookies, bodies and user data are removed. Each event is tagged
+with `request_id`.
+
+```sh
+cd services   # GLITCHTIP_DB_PASSWORD and GLITCHTIP_SECRET_KEY in .env
+docker-compose -f compose.stack.yaml -f compose.errors.yaml up -d --build   # GlitchTip: http://127.0.0.1:8000
+docker-compose -f compose.stack.yaml -f compose.errors.yaml exec glitchtip ./manage.py createsuperuser
+# create an organization and project in the UI, then put its DSN (host glitchtip:8000) in SENTRY_DSN and re-run up
 ### Web app
 
 ```sh
