@@ -10,8 +10,12 @@ reported facts, analysis and forecasts are labelled separately.
 |---|---|
 | `services/` | Java 21 microservices (Spring Boot 4.2, Spring Cloud 2026.0), one Gradle multi-project build |
 | `services/libs/platform` | Shared library: bounded virtual-thread concurrency, deny-by-default security, request ids |
-| `apps/web` | Vue web app (planned) |
-| `apps/mobile` | Flutter app (planned) |
+| `services/integration-tests` | End-to-end tests that start every service together (`./gradlew integrationTest`) |
+| `services/compose.stack.yaml` | The whole platform in containers (only the gateway is published) |
+| `apps/web` | Vue 3 + TypeScript web app: personalized briefing feed ([README](apps/web/README.md)) |
+| `apps/mobile` | Flutter app for Android and iOS (in progress) |
+| `docs/` | [Architecture](docs/architecture/README.md) and [decision records](docs/adr/README.md) |
+| `Jenkinsfile`, `ci/` | Jenkins pipeline on the shared library ([CI](ci/README.md)) |
 
 ### Services
 
@@ -62,6 +66,14 @@ docker-compose -f compose.stack.yaml down             # add -v to also delete th
 ```
 
 With `bootRun`, the Eureka dashboard is http://127.0.0.1:8761 (user `khabar`, `EUREKA_PASSWORD`).
+
+### Web app
+
+```sh
+cd apps/web
+npm install
+npm run dev        # http://127.0.0.1:5173, proxies /v1 to the gateway on 127.0.0.1:8080
+```
 
 ## Adding a service
 
