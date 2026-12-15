@@ -1,0 +1,3 @@
+com.khabar.platform.ServiceAccountSecurityAutoConfiguration
+com.khabar.platform.PlatformSecurityAutoConfiguration
+com.khabar.platform.RequestIdAutoConfiguration

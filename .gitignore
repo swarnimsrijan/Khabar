@@ -1,0 +1,19 @@
+# Build output
+build/
+.gradle/
+!**/gradle/wrapper/gradle-wrapper.jar
+node_modules/
+dist/
+out/
+bin/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.DS_Store
+
+# Local secrets: never commit
+.env
+.env.*
+!.env.example
