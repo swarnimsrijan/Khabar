@@ -51,7 +51,16 @@ cp .env.example .env        # replace every change-me (openssl rand -hex 24)
 ./gradlew :api-gateway:bootRun        # terminal 4
 ```
 
-The Eureka dashboard is http://127.0.0.1:8761 (user `khabar`, `EUREKA_PASSWORD`).
+### Whole stack in containers
+
+```sh
+cd services
+./gradlew bootJar
+docker-compose -f compose.stack.yaml up -d --build   # only the gateway is published: http://127.0.0.1:8080
+docker-compose -f compose.stack.yaml down             # add -v to also delete the database volume
+```
+
+With `bootRun`, the Eureka dashboard is http://127.0.0.1:8761 (user `khabar`, `EUREKA_PASSWORD`).
 
 ## Adding a service
 

@@ -1,0 +1,18 @@
+# Only the built boot jars go into the build context. (The legacy builder
+# does not re-include files under an excluded "*", so exclude explicitly.)
+.env
+.env.*
+**/.gradle
+**/src
+**/*.kts
+*/build/*
+!*/build/libs
+*/build/libs/*-plain.jar
+gradle
+gradlew
+gradlew.bat
+libs
+integration-tests
+*.yaml
+Dockerfile
+.dockerignore
