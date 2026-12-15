@@ -16,3 +16,4 @@ integration-tests
 *.yaml
 Dockerfile
 .dockerignore
+observability
