@@ -18,10 +18,17 @@ generated claim links to its sources.
 | Data | PostgreSQL + pgvector + pg_trgm, schema per service; Valkey cache | [0003](../adr/0003-postgres-pgvector-schema-per-service.md) |
 | Web | Vue 3 + TypeScript + Vite | [0004](../adr/0004-vue-web-and-flutter-mobile.md) |
 | Mobile | Flutter | [0004](../adr/0004-vue-web-and-flutter-mobile.md) |
+| Messaging | Apache Kafka (KRaft, no ZooKeeper): topics per pipeline stage, dead-letter topics | [0005](../adr/0005-open-source-platform.md) |
+| Object storage | SeaweedFS (S3-compatible, Apache-2.0) for raw and normalized article payloads | [0005](../adr/0005-open-source-platform.md) |
 | Identity | Keycloak (OIDC + PKCE), JWT checked at the gateway and in services | planned |
-| Async work | To decide: SQS, RabbitMQ or a Postgres queue | open |
-| AI | Provider interface; hosted vs local models to decide | open |
-| IaC / cloud | To decide: CDK or OpenTofu on AWS | open |
+| Containers / runtime | Docker images; Docker Compose locally; Kubernetes + Istio (mTLS, retries, traffic policy) for clusters; Helm charts | [0005](../adr/0005-open-source-platform.md) |
+| Observability | OpenTelemetry, Prometheus, Grafana, Loki, Tempo | [0005](../adr/0005-open-source-platform.md) |
+| AI | Provider interface; open-weight local models first (e.g. via Ollama) | open |
+| CI | Jenkins with the existing shared library, or GitHub Actions for PR checks | open |
+
+**Open source first.** Every runtime component is open source and self-hostable; no managed
+cloud service (SQS, SNS, S3, RDS, Cognito, ...) is required. Any cloud or bare VM that runs
+containers can host Khabar.
 
 ## 2. System view
 
@@ -44,11 +51,13 @@ flowchart TB
     ART -.config.-> CFG
     GW -.config.-> CFG
 
-    SRC -->|fetch jobs| Q[[work queue]]
-    Q --> ART
-    ART -->|enrich jobs| Q2[[work queue]]
-    Q2 --> ENR[enrichment-service]
-    ENR --> ART
+    SRC -->|article.fetched| K[[Kafka]]
+    K --> ART
+    ART -->|story.updated| K
+    K --> ENR[enrichment-service]
+    ENR -->|story.enriched| K
+    K --> FEED
+    ART --> OBJ[(SeaweedFS\nS3 API)]
 
     ART --> PG[(PostgreSQL + pgvector)]
     SRC --> PG
@@ -109,7 +118,14 @@ flowchart TD
   URLs and permitted excerpts; link to the publisher.
 - Fetching uses `BoundedExecutor`: one virtual thread per feed, a global cap, a per-source rate
   limit and a per-request deadline. One failing publisher never blocks the others.
-- Every job is idempotent; delivery is at-least-once; failures go to a dead-letter queue.
+- Stages talk through **Kafka topics** (`source.poll`, `article.fetched`, `article.normalized`,
+  `story.updated`, `story.enriched`, `feed.refresh`). Keys keep related events ordered
+  (source id for fetches, story id afterwards); consumer groups scale each stage by adding
+  instances, up to the partition count.
+- Delivery is at-least-once, so every consumer is idempotent (dedupe on event id / content hash).
+  Retries use bounded backoff; poison messages go to a `<topic>.dlt` dead-letter topic.
+- Consumers run on virtual threads with a bounded number of in-flight records per instance;
+  expensive AI calls have their own concurrency limit.
 - Enrichment is cached per story version, not per user; personalization happens at presentation.
 
 ## 5. AI quality rules
@@ -178,7 +194,10 @@ prompt-injection-safe enrichment; no article bodies, tokens or personal data in 
 5. article-service: normalization, deduplication, story clustering.
 6. enrichment-service: evidence-pack summaries, timelines, implications.
 7. feed-service: ranking and personalized feeds.
-8. Containers, deployment and observability.
+8. Kafka in the local stack and the first event-driven stage (source-service to article-service).
+9. Containers for every service, Docker Compose for the full stack, observability (Prometheus,
+   Grafana, Loki, Tempo).
+10. Kubernetes manifests / Helm charts with Istio (mTLS between services, retries, timeouts).
 
 **First end-to-end milestone:** a user follows a company or topic; Khabar ingests permitted news
 from several sources, groups coverage of the same event, generates a cited summary, retrieves
@@ -186,5 +205,6 @@ earlier relevant events, and shows a timeline with clearly labelled possible imp
 
 ## 12. Not building yet
 
-Kubernetes, Kafka, a separate vector database, OpenSearch, a GPU cluster, a streaming platform,
-a custom ML ranking platform, a graph database.
+A separate vector database, OpenSearch, a GPU cluster, stream processing frameworks (Kafka Streams,
+Flink) beyond plain consumers, a custom ML ranking platform, a graph database, multiple databases
+for the same data.
