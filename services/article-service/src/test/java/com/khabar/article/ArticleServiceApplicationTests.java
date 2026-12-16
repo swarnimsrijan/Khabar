@@ -75,7 +75,7 @@ class ArticleServiceApplicationTests {
 	void everythingElseIsDenied() {
 		int status = client().get().uri("/actuator/health").retrieve().toBodilessEntity().getStatusCode().value();
 		assertThat(status).isIn(401, 403);
-		int api = client().get().uri("/v1/feed").retrieve().toBodilessEntity().getStatusCode().value();
+		int api = client().get().uri("/v1/admin/users").retrieve().toBodilessEntity().getStatusCode().value();
 		assertThat(api).isIn(401, 403);
 	}
 

@@ -16,7 +16,7 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Reading published articles is public. Writing is only for source-service,
+ * Reading published articles and the feed is public. Writing is only for source-service,
  * with HTTP basic and the ingest account ({@code ARTICLE_INGEST_PASSWORD}, no
  * default: the service won't start without it). Everything else is denied.
  */
@@ -32,7 +32,7 @@ class ArticleSecurityConfig {
 		return PlatformSecurityAutoConfiguration.stateless(http)
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(PlatformSecurityAutoConfiguration.publicRequests(env)).permitAll()
-				.requestMatchers(HttpMethod.GET, "/v1/articles", "/v1/articles/*").permitAll()
+				.requestMatchers(HttpMethod.GET, "/v1/articles", "/v1/articles/*", "/v1/feed").permitAll()
 				.requestMatchers(HttpMethod.POST, "/internal/articles").hasRole(INGEST_ROLE)
 				.anyRequest().denyAll())
 			.httpBasic(Customizer.withDefaults())

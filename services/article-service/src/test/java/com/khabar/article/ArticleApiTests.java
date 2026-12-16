@@ -164,4 +164,45 @@ class ArticleApiTests {
 			.retrieve().toBodilessEntity().getStatusCode().value()).isEqualTo(403);
 	}
 
+
+	@Test
+	void feedServesEachArticleAsAReportedSingleSourceStoryInTheAppsContract() {
+		Instant base = Instant.parse("2026-12-01T00:00:00Z");
+		ingest(INGEST_AUTH, List.of(article("https://example.com/f/1", "Older", base),
+				article("https://example.com/f/2", "Newer", base.plus(1, ChronoUnit.HOURS)),
+				article("https://example.com/f/3", "Newest", base.plus(2, ChronoUnit.HOURS))));
+
+		JsonNode page = client().get().uri("/v1/feed?limit=2").retrieve().body(JsonNode.class);
+		JsonNode story = page.get("items").get(0);
+		// Field names and types are the ones apps/web/src/api/types.ts and the Flutter models parse.
+		assertThat(story.get("id").asString()).startsWith("article-");
+		assertThat(story.get("headline").asString()).isEqualTo("Newest");
+		assertThat(story.get("summary").asString()).isEqualTo("An excerpt here.");
+		assertThat(story.get("kind").asString()).isEqualTo("fact");
+		assertThat(story.get("topics").isArray()).isTrue();
+		assertThat(story.get("eventAt").isNull()).isTrue();
+		assertThat(story.get("updatedAt").asString()).isEqualTo("2026-12-01T02:00:00Z");
+		JsonNode source = story.get("sources").get(0);
+		assertThat(source.get("articleId").isString()).isTrue();
+		assertThat(source.get("publisher").asString()).isEqualTo("Example News");
+		assertThat(source.get("url").asString()).isEqualTo("https://example.com/f/3");
+		assertThat(source.get("publishedAt").asString()).isEqualTo("2026-12-01T02:00:00Z");
+
+		String cursor = page.get("nextCursor").asString();
+		JsonNode next = client().get().uri("/v1/feed?limit=2&cursor=" + cursor).retrieve().body(JsonNode.class);
+		assertThat(next.get("items")).hasSize(1);
+		assertThat(next.get("items").get(0).get("headline").asString()).isEqualTo("Older");
+		assertThat(next.get("nextCursor").isNull()).isTrue();
+
+		assertThat(client().get().uri("/v1/feed?cursor=bad!").retrieve().toBodilessEntity().getStatusCode().value())
+			.isEqualTo(400);
+	}
+
+	@Test
+	void emptyFeedIsAnEmptyPage() {
+		JsonNode page = client().get().uri("/v1/feed").retrieve().body(JsonNode.class);
+		assertThat(page.get("items")).isEmpty();
+		assertThat(page.get("nextCursor").isNull()).isTrue();
+	}
+
 }
