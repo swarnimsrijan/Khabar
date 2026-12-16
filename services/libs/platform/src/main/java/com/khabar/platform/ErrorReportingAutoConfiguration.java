@@ -12,7 +12,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.regex.Pattern;
 import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -31,11 +30,6 @@ public class ErrorReportingAutoConfiguration {
 
 	static final Set<String> KEPT_HEADERS = Set.of("accept", "content-type", "user-agent", "x-request-id");
 
-	/** Breadcrumb data keys that can carry query strings or request and response bodies. */
-	static final Set<String> DROPPED_BREADCRUMB_DATA = Set.of("http.query", "http.fragment", "query", "body");
-
-	/** The query string and fragment of any http(s) URL inside free text. */
-	private static final Pattern URL_QUERY = Pattern.compile("(https?://[^\\s\"'?#]*)[?#][^\\s\"']*");
 
 	@Bean
 	SentryOptions.BeforeSendCallback khabarScrubbingBeforeSend() {
@@ -87,12 +81,12 @@ public class ErrorReportingAutoConfiguration {
 	static void scrubBreadcrumb(Breadcrumb breadcrumb) {
 		breadcrumb.setMessage(stripQuery(breadcrumb.getMessage()));
 		Map<String, Object> data = breadcrumb.getData();
-		data.keySet().removeIf(key -> DROPPED_BREADCRUMB_DATA.contains(key.toLowerCase(Locale.ROOT)));
+		data.keySet().removeIf(Redaction::isQueryKey);
 		data.replaceAll((key, value) -> value instanceof String text ? stripQuery(text) : value);
 	}
 
 	static String stripQuery(String text) {
-		return text == null ? null : URL_QUERY.matcher(text).replaceAll("$1");
+		return Redaction.stripQuery(text);
 	}
 
 }

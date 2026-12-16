@@ -1,1 +1,2 @@
-org.springframework.boot.EnvironmentPostProcessor=com.khabar.platform.ErrorReportingDefaults
+org.springframework.boot.EnvironmentPostProcessor=com.khabar.platform.ErrorReportingDefaults,\
+  com.khabar.platform.TracingDefaults

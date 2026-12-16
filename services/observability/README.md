@@ -27,6 +27,25 @@ tunnel or SSO; never publish them.
 - Latency histograms (`http.server.requests`) are on for every service (shared config from the
   config server; the registry sets it locally), so p95/p99 come from real buckets.
 
+## Tracing
+
+```sh
+docker-compose -f compose.stack.yaml -f compose.observability.yaml -f compose.tracing.yaml up -d --build
+```
+
+- Every service (through `libs/platform`) records spans with Micrometer Observation and the
+  OpenTelemetry SDK, and propagates W3C `traceparent` on every call. `traceId` and `spanId` are in
+  the log MDC.
+- Export over OTLP/HTTP is **off by default**. `compose.tracing.yaml` turns it on
+  (`TRACING_EXPORT_ENABLED`, `OTLP_TRACES_ENDPOINT`) and samples everything locally
+  (`TRACING_SAMPLE_PROBABILITY`, default 1.0 there, 0.1 otherwise).
+- OpenTelemetry is used for traces only. The starter's OTLP metrics and logs exporters are turned
+  off: Prometheus scrapes metrics and Alloy ships logs.
+- Query strings are stripped from every observation before it becomes a span or a metric tag.
+  HTTP client spans record the full URL, so a forwarded `?token=` would otherwise end up in Tempo.
+- Tempo 3 keeps 72 hours on its volume and publishes no port. In Grafana, use Explore → Tempo, for
+  example `{ resource.service.name = "api-gateway" }`.
+
 ## Dashboards
 
 `grafana/dashboards/khabar-services.json` (folder **Khabar**, provisioned read-only): instances

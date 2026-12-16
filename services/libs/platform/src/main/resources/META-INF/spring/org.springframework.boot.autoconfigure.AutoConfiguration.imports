@@ -2,3 +2,4 @@ com.khabar.platform.ServiceAccountSecurityAutoConfiguration
 com.khabar.platform.PlatformSecurityAutoConfiguration
 com.khabar.platform.RequestIdAutoConfiguration
 com.khabar.platform.ErrorReportingAutoConfiguration
+com.khabar.platform.TracingAutoConfiguration
