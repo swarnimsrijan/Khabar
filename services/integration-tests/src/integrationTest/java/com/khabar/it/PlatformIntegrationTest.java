@@ -62,6 +62,8 @@ class PlatformIntegrationTest {
 
 	static String configPassword;
 
+	static String ingestPassword;
+
 	static ServiceProcess registry;
 
 	static ServiceProcess config;
@@ -101,6 +103,8 @@ class PlatformIntegrationTest {
 		articleEnv.put("SPRING_DATASOURCE_PASSWORD", postgres.getPassword());
 		articleEnv.put("SPRING_DATA_REDIS_HOST", valkey.getHost());
 		articleEnv.put("SPRING_DATA_REDIS_PORT", String.valueOf(valkey.getMappedPort(6379)));
+		ingestPassword = randomSecret();
+		articleEnv.put("ARTICLE_INGEST_PASSWORD", ingestPassword);
 		article = ServiceProcess.start("article-service", ServiceProcess.freePort(), workDir, articleEnv);
 		gateway = ServiceProcess.start("api-gateway", ServiceProcess.freePort(), workDir, common);
 		article.awaitReady(STARTUP);
@@ -168,9 +172,38 @@ class PlatformIntegrationTest {
 		HttpResponse<String> response = HTTP.send(HttpRequest.newBuilder(URI.create(gateway.baseUrl() + "/v1/articles/1"))
 			.header("X-Request-Id", "it-request-0001").timeout(Duration.ofSeconds(5)).build(),
 				HttpResponse.BodyHandlers.ofString());
-		// article-service is deny-by-default for now: 403 means the request reached it.
-		assertThat(response.statusCode()).isEqualTo(403);
+		// No article 1 yet: a 404 from article-service means the request reached it.
+		assertThat(response.statusCode()).isEqualTo(404);
 		assertThat(response.headers().allValues("X-Request-Id")).containsExactly("it-request-0001");
+	}
+
+	@Test
+	@Order(8)
+	void ingestedArticlesAreReadableThroughTheGatewayButIngestIsNot() throws Exception {
+		String body = """
+				{"articles":[{"url":"https://example.org/it/story?utm_source=it","title":"<b>Integration</b> story",
+				"summary":"Excerpt","sourceName":"IT News","language":"en","publishedAt":"2026-12-01T09:00:00Z"}]}""";
+		String auth = java.util.Base64.getEncoder()
+			.encodeToString(("source-service:" + ingestPassword).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+		HttpResponse<String> ingest = HTTP.send(HttpRequest.newBuilder(URI.create(article.baseUrl() + "/internal/articles"))
+			.header("Authorization", "Basic " + auth).header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString(body)).timeout(Duration.ofSeconds(5)).build(),
+				HttpResponse.BodyHandlers.ofString());
+		assertThat(ingest.statusCode()).isEqualTo(200);
+		assertThat(ingest.body()).contains("\"created\":1");
+
+		HttpResponse<String> list = HTTP.send(HttpRequest.newBuilder(URI.create(gateway.baseUrl() + "/v1/articles"))
+			.timeout(Duration.ofSeconds(5)).build(), HttpResponse.BodyHandlers.ofString());
+		assertThat(list.statusCode()).isEqualTo(200);
+		assertThat(list.body()).contains("\"title\":\"Integration story\"", "https://example.org/it/story")
+			.doesNotContain("utm_source");
+
+		// The internal endpoint isn't routed by the gateway, even with the right credentials.
+		HttpResponse<Void> viaGateway = HTTP.send(HttpRequest.newBuilder(URI.create(gateway.baseUrl() + "/internal/articles"))
+			.header("Authorization", "Basic " + auth).header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString(body)).timeout(Duration.ofSeconds(5)).build(),
+				HttpResponse.BodyHandlers.discarding());
+		assertThat(viaGateway.statusCode()).isIn(403, 404);
 	}
 
 	@Test
@@ -180,7 +213,7 @@ class PlatformIntegrationTest {
 		int requests = 200;
 		List<Callable<HttpResponse<Void>>> calls = new ArrayList<>();
 		for (int i = 0; i < requests; i++) {
-			calls.add(() -> HTTP.send(HttpRequest.newBuilder(URI.create(gateway.baseUrl() + "/v1/articles/" + Math.random()))
+			calls.add(() -> HTTP.send(HttpRequest.newBuilder(URI.create(gateway.baseUrl() + "/v1/articles/" + (1_000_000 + calls.size())))
 				.timeout(Duration.ofSeconds(15)).build(), HttpResponse.BodyHandlers.discarding()));
 		}
 		Map<Integer, Integer> statuses = new HashMap<>();
@@ -192,7 +225,7 @@ class PlatformIntegrationTest {
 				requestIds.add(r.headers().firstValue("X-Request-Id").orElseThrow());
 			}
 		}
-		assertThat(statuses).containsExactly(Map.entry(403, requests));
+		assertThat(statuses).containsExactly(Map.entry(404, requests)); // reached article-service, no such article
 		assertThat(requestIds).hasSize(requests); // every request got its own id
 	}
 
@@ -225,7 +258,7 @@ class PlatformIntegrationTest {
 	private static void awaitGatewayKnowsArticleService() {
 		// The gateway's registry cache refreshes on an interval; until then the route has no instance.
 		await().atMost(Duration.ofSeconds(60)).pollInterval(Duration.ofMillis(500))
-			.until(() -> get(gateway.baseUrl() + "/v1/articles/1", null).statusCode() == 403);
+			.until(() -> get(gateway.baseUrl() + "/v1/articles/1", null).statusCode() == 404); // 503 until then
 	}
 
 	private static List<String> registeredUp() throws Exception {

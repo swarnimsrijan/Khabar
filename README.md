@@ -24,7 +24,7 @@ reported facts, analysis and forecasts are labelled separately.
 | `service-registry` | 8761 | Eureka registry; services register and discover each other by name |
 | `config-server` | 8888 | Central non-secret configuration (native profile, baked into the image) |
 | `api-gateway` | 8080 | Single entry point for clients; routes `/v1/**` to services through the registry |
-| `article-service` | 8101 | Articles, stories and embeddings (PostgreSQL + pgvector, Valkey) |
+| `article-service` | 8101 | Articles: public `GET /v1/articles` (newest first, cursor pages) and `/v1/articles/{id}`; deduplicating ingest for source-service (PostgreSQL + pgvector, Valkey) |
 
 Each service exposes `/livez` and `/readyz` on its main port; metrics are on a
 separate management port (main port + 1000, e.g. 9101) that is never published.
