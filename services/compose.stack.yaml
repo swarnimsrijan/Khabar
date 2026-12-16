@@ -66,6 +66,19 @@ services:
       postgres: { condition: service_started }
       valkey: { condition: service_started }
 
+  source-service:
+    <<: *service
+    build: { context: ., args: { SERVICE: source-service } }
+    image: 'khabar/source-service:dev'
+    environment:
+      <<: *service-env
+      PORT: '8102'
+      EUREKA_INSTANCE_HOSTNAME: source-service
+      # Writes to article-service's ingest endpoint with this account.
+      ARTICLE_INGEST_PASSWORD: '${ARTICLE_INGEST_PASSWORD:?set ARTICLE_INGEST_PASSWORD in .env}'
+    depends_on:
+      config-server: { condition: service_healthy }
+
   api-gateway:
     <<: *service
     build: { context: ., args: { SERVICE: api-gateway } }
