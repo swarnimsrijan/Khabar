@@ -59,6 +59,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: '${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}'
       SPRING_DATA_REDIS_HOST: valkey
       SPRING_DATA_REDIS_PORT: '6379'
+      # Account source-service uses to write articles (POST /internal/articles).
+      ARTICLE_INGEST_PASSWORD: '${ARTICLE_INGEST_PASSWORD:?set ARTICLE_INGEST_PASSWORD in .env}'
     depends_on:
       config-server: { condition: service_healthy }
       postgres: { condition: service_started }

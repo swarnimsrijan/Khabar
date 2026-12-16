@@ -77,7 +77,7 @@ Solid boxes beyond `api-gateway` and `article-service` are planned; see the road
 | `service-registry` | Service instances (Eureka) | done |
 | `config-server` | Non-secret shared/per-service settings | done |
 | `api-gateway` | Routing, request ids, timeouts; later JWT validation, rate limits, CORS | done |
-| `article-service` | Articles, versions, story clusters, embeddings, entities (`article` schema) | skeleton |
+| `article-service` | Articles, versions, story clusters, embeddings, entities (`article` schema) | articles + ingest; stories planned |
 | `source-service` | Publishers, feeds, polling schedule, fetch history (`source` schema) | planned |
 | `enrichment-service` | Summaries, historical context, implications, provenance (`enrichment` schema) | planned |
 | `user-service` | Profiles, interests, feedback, data export and deletion (`users` schema) | planned |
