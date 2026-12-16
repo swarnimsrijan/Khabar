@@ -18,8 +18,12 @@ x-service: &service
     # Error reporting (Sentry protocol, e.g. GlitchTip from compose.errors.yaml); empty = off.
     SENTRY_DSN: '${SENTRY_DSN:-}'
     SENTRY_ENVIRONMENT: '${SENTRY_ENVIRONMENT:-local}'
+    # One JSON object per line (Elastic Common Schema), including the request id from the MDC.
+    LOGGING_STRUCTURED_FORMAT_CONSOLE: '${LOG_FORMAT:-ecs}'
   labels:
     org.springframework.boot.ignore: 'true'
+    # Opt-in for log collection (compose.logging.yaml).
+    org.khabar.logs: 'json'
 
 services:
   service-registry:

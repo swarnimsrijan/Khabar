@@ -1,0 +1,64 @@
+// Ships container logs to Loki. Only containers that opt in with the label
+// org.khabar.logs=json (every Khabar service, see compose.stack.yaml) are read,
+// so other containers on the same Docker host are never collected.
+
+discovery.docker "khabar" {
+  host = "unix:///var/run/docker.sock"
+  filter {
+    name   = "label"
+    values = ["org.khabar.logs=json"]
+  }
+}
+
+discovery.relabel "khabar" {
+  targets = discovery.docker.khabar.targets
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "khabar" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.relabel.khabar.output
+  relabel_rules = discovery.relabel.khabar.rules
+  forward_to    = [loki.process.khabar.receiver]
+}
+
+// Services log ECS JSON (logging.structured.format.console=ecs). Lift the level
+// to a label (few values) and the request id to structured metadata (unbounded,
+// so never a label). Lines that aren't JSON (JVM warnings) pass through as is.
+loki.process "khabar" {
+  stage.json {
+    expressions = {
+      level      = "log.level",
+      logger     = "log.logger",
+      request_id = "requestId",
+    }
+    drop_malformed = false
+  }
+
+  stage.labels {
+    values = { level = "" }
+  }
+
+  stage.structured_metadata {
+    values = {
+      request_id = "",
+      logger     = "",
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}
