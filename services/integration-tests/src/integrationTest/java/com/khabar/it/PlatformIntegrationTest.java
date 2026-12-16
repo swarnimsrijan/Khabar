@@ -214,7 +214,9 @@ class PlatformIntegrationTest {
 		article.close();
 		HttpResponse<Void> response = HTTP.send(HttpRequest.newBuilder(URI.create(gateway.baseUrl() + "/v1/articles/1"))
 			.timeout(Duration.ofSeconds(15)).build(), HttpResponse.BodyHandlers.discarding());
-		assertThat(response.statusCode()).isGreaterThanOrEqualTo(500);
+		// 503 while the registry still lists the stopped instance (refused) and after it is dropped (no instance).
+		assertThat(response.statusCode()).isEqualTo(503);
+		assertThat(response.headers().firstValue("Content-Type")).hasValue("application/problem+json");
 		assertThat(gateway.isAlive()).isTrue();
 	}
 
