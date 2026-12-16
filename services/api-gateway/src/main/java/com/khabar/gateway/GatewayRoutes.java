@@ -21,7 +21,7 @@ class GatewayRoutes {
 	@Bean
 	RouterFunction<ServerResponse> articleServiceRoute() {
 		return route("article-service")
-			.route(path("/v1/articles/**").or(path("/v1/stories/**")), http())
+			.route(path("/v1/articles/**").or(path("/v1/stories/**")).or(path("/v1/feed")), http())
 			.filter(lb("article-service"))
 			.build();
 	}

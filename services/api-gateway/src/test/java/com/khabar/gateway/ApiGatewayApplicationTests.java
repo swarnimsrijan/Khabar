@@ -79,6 +79,13 @@ class ApiGatewayApplicationTests {
 	}
 
 	@Test
+	void routesTheFeedToTheArticleService() {
+		ResponseEntity<String> response = client().get().uri("/v1/feed?limit=20").retrieve().toEntity(String.class);
+		assertThat(response.getStatusCode().value()).isEqualTo(200);
+		assertThat(seenPath.get()).isEqualTo("/v1/feed");
+	}
+
+	@Test
 	void createsARequestIdWhenTheClientSendsNone() {
 		client().get().uri("/v1/stories/7").retrieve().toBodilessEntity();
 		assertThat(seenRequestId.get()).matches("[0-9a-f-]{36}");
