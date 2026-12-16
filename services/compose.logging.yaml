@@ -1,0 +1,34 @@
+# Logs for the container stack: Alloy reads the JSON logs of every Khabar
+# service from Docker and pushes them to Loki; Grafana (compose.observability.yaml)
+# queries them. Use together with both:
+#   docker-compose -f compose.stack.yaml -f compose.observability.yaml -f compose.logging.yaml up -d --build
+# Nothing new is published: Loki and Alloy stay on the compose network.
+services:
+  loki:
+    build: ./observability/loki
+    image: 'khabar/loki:dev'
+    restart: unless-stopped
+    volumes:
+      - loki-data:/loki
+    # The image is distroless (no shell for a healthcheck); Alloy retries until /ready.
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+  alloy:
+    build: ./observability/alloy
+    image: 'khabar/alloy:dev'
+    restart: unless-stopped
+    # Alloy reads container logs through the Docker API. The socket gives
+    # full control of the Docker host, so this is for local stacks only;
+    # clusters ship logs from the node (DaemonSet) instead.
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+volumes:
+  loki-data:
+  alloy-data:

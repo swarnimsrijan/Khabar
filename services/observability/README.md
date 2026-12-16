@@ -1,6 +1,7 @@
 # Observability
 
-Metrics and alerting for the container stack (open source: Prometheus, Alertmanager, Grafana).
+Metrics, alerting and logs for the container stack (open source: Prometheus, Alertmanager, Grafana,
+Loki, Alloy).
 
 ```sh
 cd services
@@ -27,11 +28,38 @@ tunnel or SSO; never publish them.
 - Latency histograms (`http.server.requests`) are on for every service (shared config from the
   config server; the registry sets it locally), so p95/p99 come from real buckets.
 
+## Logs
+
+```sh
+docker-compose -f compose.stack.yaml -f compose.observability.yaml -f compose.logging.yaml up -d --build
+```
+
+- In the stack, services log one JSON object per line in Elastic Common Schema
+  (`LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`; set `LOG_FORMAT=logstash` or `gelf` to change it). With
+  `bootRun` logs stay plain text.
+- Alloy reads container logs through the Docker socket, but only from containers labelled
+  `org.khabar.logs=json` (the Khabar services), so other containers on the machine are never collected.
+- Labels in Loki are kept few and bounded: `service`, `container`, `level`. The request id
+  (`X-Request-Id`, the MDC `requestId`) and the logger are **structured metadata**, so you can filter
+  on them without one stream per request:
+  `{service="api-gateway"} | request_id="<id>"`.
+- Loki keeps 7 days on its volume. Loki and Alloy publish no ports; Grafana reaches Loki on the compose network.
+- The Docker socket gives Alloy full control of the Docker host, so this is for local stacks only.
+  In a cluster, logs are shipped from each node (an Alloy DaemonSet).
+
 ## Dashboards
 
-`grafana/dashboards/khabar-services.json` (folder **Khabar**, provisioned read-only): instances
-up, requests per second, 5xx ratio, p95/p99 latency, heap, platform threads, database pool, CPU.
-Filter by service with the `Service` variable. To change it, edit the JSON (or export from the
+Both are in the folder **Khabar**, provisioned read-only:
+
+- `grafana/dashboards/khabar-services.json`: instances up, requests per second, 5xx ratio,
+  p95/p99 latency, heap, platform threads, database pool, CPU. Filter by service with the
+  `Service` variable.
+- `grafana/dashboards/khabar-logs.json`: log volume by level and the log lines, filtered by
+  service, level and request id. Paste the `request_id` tag of a GlitchTip event to see that
+  request in every service.
+
+Dashboards live in `/etc/grafana/dashboards` in the image, outside the data volume, so a rebuild
+always picks up changes. To change it, edit the JSON (or export from the
 UI) and rebuild the Grafana image.
 
 ## Alerts
