@@ -12,7 +12,8 @@ import org.springframework.web.servlet.function.ServerResponse;
 
 /**
  * One route per owning service. Targets are logical service names resolved
- * through the registry ({@code lb(...)}), never host names or ports.
+ * through the registry ({@code lb(...)}), never host names or ports. A
+ * downstream that is down or slow answers 503 or 504 ({@link DownstreamErrors}).
  */
 @Configuration(proxyBeanMethods = false)
 class GatewayRoutes {
