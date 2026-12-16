@@ -1,0 +1,23 @@
+# Distributed tracing for the container stack: services export spans over
+# OTLP/HTTP to Tempo; Grafana (compose.observability.yaml) queries them.
+#   docker-compose -f compose.stack.yaml -f compose.observability.yaml -f compose.tracing.yaml up -d --build
+# Nothing new is published: Tempo stays on the compose network.
+services:
+  tempo:
+    build: ./observability/tempo
+    image: 'khabar/tempo:dev'
+    restart: unless-stopped
+    # Distroless image: no shell for a healthcheck. The OTLP exporter retries.
+    volumes:
+      - tempo-data:/var/tempo
+    labels:
+      org.springframework.boot.ignore: 'true'
+
+  # Turn export on for every service (spans and trace ids exist either way).
+  service-registry: { environment: &tracing { TRACING_EXPORT_ENABLED: 'true', OTLP_TRACES_ENDPOINT: 'http://tempo:4318/v1/traces', TRACING_SAMPLE_PROBABILITY: '${TRACING_SAMPLE_PROBABILITY:-1.0}' } }
+  config-server: { environment: *tracing }
+  api-gateway: { environment: *tracing }
+  article-service: { environment: *tracing }
+
+volumes:
+  tempo-data:
