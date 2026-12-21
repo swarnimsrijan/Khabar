@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'models.dart';
+import '../models.dart';
 
 /// "Reported", "Analysis" or "Possible outcome": readers always see which one a story is.
 class ClaimBadge extends StatelessWidget {

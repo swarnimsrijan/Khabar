@@ -1,11 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:khabar/features/feed/models.dart';
+import 'package:khabar/features/feed/feed.dart';
+import 'package:khabar/features/stories/stories.dart';
 
 import '../../helpers/fakes.dart';
 
 void main() {
   test('parses a feed page', () {
-    final page = FeedPage.fromJson(pageJson(['1', '2'], 'c1'));
+    final page = parseFeedPage(pageJson(['1', '2'], 'c1'));
     expect(page.items.map((s) => s.id), ['1', '2']);
     expect(page.nextCursor, 'c1');
     final story = page.items.first;

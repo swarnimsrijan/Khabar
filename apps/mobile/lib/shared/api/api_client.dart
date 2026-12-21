@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'config.dart';
+import '../config.dart';
 
 /// Gateway HTTP client: JSON, bounded timeouts, errors mapped to [ApiException].
 final dioProvider = Provider<Dio>((ref) {

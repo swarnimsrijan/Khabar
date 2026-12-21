@@ -68,15 +68,3 @@ class StorySummary {
       );
 }
 
-/// One page of the personalized feed, cursor-paginated.
-class FeedPage {
-  const FeedPage({required this.items, required this.nextCursor});
-
-  final List<StorySummary> items;
-  final String? nextCursor;
-
-  factory FeedPage.fromJson(Map<String, dynamic> json) => FeedPage(
-        items: [for (final i in (json['items'] as List? ?? const [])) StorySummary.fromJson(i as Map<String, dynamic>)],
-        nextCursor: json['nextCursor'] as String?,
-      );
-}
