@@ -1,0 +1,26 @@
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --text: #1c1c1e;
+  --muted: #6b6b70;
+  --border: #e3e3e0;
+  --chip: #efefec;
+  --fact: #1f6f43;
+  --analysis: #2459a8;
+  --forecast: #a5530d;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121214;
+    --surface: #1c1c1f;
+    --text: #ececee;
+    --muted: #a0a0a6;
+    --border: #2e2e33;
+    --chip: #2a2a2f;
+    --fact: #5cc78b;
+    --analysis: #7aa7f0;
+    --forecast: #f0a05c;
+  }
+}

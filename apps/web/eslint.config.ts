@@ -21,6 +21,27 @@ export default defineConfigWithVueTs(
   ...pluginVue.configs['flat/essential'],
   vueTsConfigs.recommended,
 
+  // Features talk to each other through their index.ts only. Tests may also
+  // reach a feature's testing/ helpers.
+  {
+    name: 'app/feature-boundaries',
+    files: ['src/**/*.{vue,ts}'],
+    ignores: ['src/**/__tests__/*', 'src/**/testing/*'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/features/*/*', '!@/features/*/index'],
+              message: "Import a feature from its index (e.g. '@/features/stories').",
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   {
     ...pluginVitest.configs.recommended,
     files: ['src/**/__tests__/*'],
