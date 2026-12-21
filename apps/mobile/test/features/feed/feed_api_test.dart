@@ -1,7 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:khabar/core/api_client.dart';
-import 'package:khabar/features/feed/feed_api.dart';
+import 'package:khabar/features/feed/feed.dart';
+import 'package:khabar/shared/api/api_client.dart';
 
 import '../../helpers/fakes.dart';
 

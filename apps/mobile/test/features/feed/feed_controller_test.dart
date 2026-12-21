@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:khabar/core/api_client.dart';
-import 'package:khabar/features/feed/feed_controller.dart';
+import 'package:khabar/features/feed/feed.dart';
+import 'package:khabar/shared/api/api_client.dart';
 
 import '../../helpers/fakes.dart';
 
@@ -23,7 +23,7 @@ void main() {
     adapter.reply(pageJson(['3'], null));
     await controller().refresh();
     await controller().loadMore();
-    expect(state().stories.map((s) => s.id), ['1', '2', '3']);
+    expect(state().items.map((s) => s.id), ['1', '2', '3']);
     expect(state().hasMore, isFalse);
     await controller().loadMore();
     expect(adapter.requests, hasLength(2));
@@ -35,7 +35,7 @@ void main() {
     adapter.reply(pageJson(['2', '3', '3'], null));
     await controller().refresh();
     await controller().loadMore();
-    expect(state().stories.map((s) => s.id), ['1', '2', '3']);
+    expect(state().items.map((s) => s.id), ['1', '2', '3']);
   });
 
   test('shares one request between concurrent loads', () async {
@@ -47,7 +47,7 @@ void main() {
     gate.complete();
     await Future.wait([a, b, c]);
     expect(adapter.requests, hasLength(1));
-    expect(state().stories, hasLength(1));
+    expect(state().items, hasLength(1));
   });
 
   test('keeps loaded stories and reports the error when a page fails', () async {
@@ -57,7 +57,7 @@ void main() {
     await controller().loadMore();
     expect(state().status, FeedStatus.error);
     expect(state().error, contains('our side'));
-    expect(state().stories.map((s) => s.id), ['1']);
+    expect(state().items.map((s) => s.id), ['1']);
   });
 
   test('refresh replaces the list', () async {
@@ -65,6 +65,6 @@ void main() {
     adapter.reply(pageJson(['9'], null));
     await controller().refresh();
     await controller().refresh();
-    expect(state().stories.map((s) => s.id), ['9']);
+    expect(state().items.map((s) => s.id), ['9']);
   });
 }
