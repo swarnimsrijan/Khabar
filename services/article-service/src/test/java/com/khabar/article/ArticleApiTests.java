@@ -205,4 +205,39 @@ class ArticleApiTests {
 		assertThat(page.get("nextCursor").isNull()).isTrue();
 	}
 
+	@Test
+	void storyDetailHasItsClaimSourcesAndRelatedCoverage() {
+		Instant base = Instant.parse("2026-12-01T00:00:00Z");
+		ingest(INGEST_AUTH, List.of(
+				article("https://example.com/s/1", "Chipmaker opens new factory in Pune", base),
+				article("https://other.example/s/2", "Chipmaker opens a new factory in Pune, India", base.plus(2, ChronoUnit.HOURS)),
+				article("https://example.com/s/3", "Monsoon arrives early in Kerala", base),
+				article("https://example.com/s/4", "Chipmaker opens new factory in Pune again", base.plus(10, ChronoUnit.DAYS))));
+		long id = jdbc.sql("SELECT id FROM article WHERE url = 'https://example.com/s/1'").query(Long.class).single();
+
+		JsonNode story = client().get().uri("/v1/stories/article-" + id).retrieve().body(JsonNode.class);
+		// Field names are the ones the web and Flutter story detail models parse.
+		assertThat(story.get("id").asString()).isEqualTo("article-" + id);
+		assertThat(story.get("headline").asString()).isEqualTo("Chipmaker opens new factory in Pune");
+		assertThat(story.get("kind").asString()).isEqualTo("fact");
+		assertThat(story.get("language").asString()).isEqualTo("en");
+		assertThat(story.get("sources")).hasSize(1);
+		JsonNode claim = story.get("claims").get(0);
+		assertThat(claim.get("text").asString()).isEqualTo("An excerpt here.");
+		assertThat(claim.get("kind").asString()).isEqualTo("fact");
+		assertThat(claim.get("sourceIds").get(0).asString()).isEqualTo(String.valueOf(id));
+		// Similar title within 3 days: related. Different topic, or 10 days later: not.
+		assertThat(story.get("related")).hasSize(1);
+		assertThat(story.get("related").get(0).get("sources").get(0).get("url").asString())
+			.isEqualTo("https://other.example/s/2");
+	}
+
+	@Test
+	void unknownOrMalformedStoryIdsAreNotFound() {
+		for (String id : List.of("article-999999", "article-abc", "cluster-1", "article-99999999999999999999")) {
+			assertThat(client().get().uri("/v1/stories/" + id).retrieve().toBodilessEntity().getStatusCode().value())
+				.as(id).isEqualTo(404);
+		}
+	}
+
 }

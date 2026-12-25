@@ -32,6 +32,10 @@ class ArticleStore {
 
 	static final int PAGE_MAX = 50;
 
+	static final double RELATED_MIN_SIMILARITY = 0.3;
+
+	static final Duration RELATED_WINDOW = Duration.ofDays(3);
+
 	/** Publishers sometimes stamp articles in the future; clamp to "now". */
 	private static final Duration CLOCK_SKEW = Duration.ofMinutes(5);
 
@@ -90,6 +94,31 @@ class ArticleStore {
 			.param("id", id)
 			.query(ArticleStore::view)
 			.optional();
+	}
+
+	/**
+	 * Other coverage of the same event: titles at least {@link #RELATED_MIN_SIMILARITY} alike
+	 * (pg_trgm) and published within {@link #RELATED_WINDOW} of the article, most alike first.
+	 * Empty when the article doesn't exist.
+	 */
+	List<ArticleView> related(long id, int limit) {
+		return jdbc.sql("""
+				SELECT a.id, a.url, a.title, a.summary, a.source_name, a.language, a.published_at
+				FROM article t
+				JOIN article a ON a.id <> t.id
+					AND a.published_at BETWEEN t.published_at - CAST(:window AS interval)
+						AND t.published_at + CAST(:window AS interval)
+					AND similarity(a.title, t.title) >= :similarity
+				WHERE t.id = :id
+				ORDER BY similarity(a.title, t.title) DESC, a.published_at DESC, a.id DESC
+				LIMIT :limit
+				""")
+			.param("id", id)
+			.param("window", RELATED_WINDOW.toHours() + " hours")
+			.param("similarity", RELATED_MIN_SIMILARITY)
+			.param("limit", Math.clamp(limit, 1, PAGE_MAX))
+			.query(ArticleStore::view)
+			.list();
 	}
 
 	/** Newest first; the cursor is the (published_at, id) of the last item of the previous page. */
