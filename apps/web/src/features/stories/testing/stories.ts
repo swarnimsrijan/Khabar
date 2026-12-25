@@ -1,4 +1,4 @@
-import type { StorySummary } from '../types'
+import type { StoryDetail, StorySummary } from '../types'
 
 export function story(id: string, overrides: Partial<StorySummary> = {}): StorySummary {
   return {
@@ -24,4 +24,15 @@ export function story(id: string, overrides: Partial<StorySummary> = {}): StoryS
 
 export function storyPage(ids: string[], nextCursor: string | null) {
   return { items: ids.map((id) => story(id)), nextCursor }
+}
+
+export function storyDetail(id: string, overrides: Partial<StoryDetail> = {}): StoryDetail {
+  const base = story(id)
+  return {
+    ...base,
+    language: 'en',
+    claims: [{ text: `Claim ${id}`, kind: 'fact', sourceIds: [base.sources[0]!.articleId] }],
+    related: [story(`${id}-r`, { headline: `Related ${id}` })],
+    ...overrides,
+  }
 }

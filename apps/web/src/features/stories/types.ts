@@ -21,3 +21,18 @@ export interface StorySummary {
   updatedAt: string
   sources: SourceRef[]
 }
+
+/** A statement in a story and the sources (article ids) that support it. */
+export interface Claim {
+  text: string
+  kind: ClaimKind
+  sourceIds: string[]
+}
+
+/** Everything the story page shows. */
+export interface StoryDetail extends StorySummary {
+  language: string | null
+  claims: Claim[]
+  /** Other coverage of the same event. */
+  related: StorySummary[]
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { mount, RouterLinkStub } from '@vue/test-utils'
 import { StoryCard } from '@/features/stories'
 import { story } from '@/features/stories/testing/stories'
 
@@ -22,7 +22,7 @@ describe('StoryCard', () => {
       publishedAt: '2026-12-10T10:00:00Z',
     }))
     const wrapper = mount(StoryCard, { props: { story: story('1', { sources }) } })
-    const links = wrapper.findAll('a')
+    const links = wrapper.findAll('footer a')
     expect(links.map((a) => a.text())).toEqual(['A', 'B', 'C'])
     for (const a of links) {
       expect(a.attributes('rel')).toBe('noopener noreferrer')
@@ -40,5 +40,13 @@ describe('StoryCard', () => {
     const wrapper = mount(StoryCard, { props: { story: story('1') } })
     const times = wrapper.findAll('time').map((t) => t.attributes('datetime'))
     expect(times).toEqual(['2026-12-10T09:00:00Z', '2026-12-11T09:00:00Z'])
+  })
+
+  it('links the headline to the story page', () => {
+    const wrapper = mount(StoryCard, { props: { story: story('article-3') } })
+    expect(wrapper.get('h2').findComponent(RouterLinkStub).props('to')).toEqual({
+      name: 'story',
+      params: { id: 'article-3' },
+    })
   })
 })

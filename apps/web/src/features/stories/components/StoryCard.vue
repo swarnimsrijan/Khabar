@@ -10,7 +10,11 @@ defineProps<{ story: StorySummary }>()
 <template>
   <article class="card">
     <header><StoryMeta :story="story" /></header>
-    <h2 class="card__headline">{{ story.headline }}</h2>
+    <h2 class="card__headline">
+      <RouterLink :to="{ name: 'story', params: { id: story.id } }">{{
+        story.headline
+      }}</RouterLink>
+    </h2>
     <p class="card__summary">{{ story.summary }}</p>
     <ChipList :items="story.topics" label="Topics" />
     <footer><SourceList :sources="story.sources" /></footer>
@@ -27,6 +31,14 @@ defineProps<{ story: StorySummary }>()
 .card__headline {
   margin: 0.5rem 0 0.25rem;
   font-size: 1.2rem;
+}
+.card__headline a {
+  color: inherit;
+  text-decoration: none;
+}
+.card__headline a:hover,
+.card__headline a:focus-visible {
+  text-decoration: underline;
 }
 .card__summary {
   margin: 0 0 0.5rem;
