@@ -1,4 +1,6 @@
-export type { ClaimKind, SourceRef, StorySummary } from './types'
+export type { Claim, ClaimKind, SourceRef, StoryDetail, StorySummary } from './types'
+export { fetchStory } from './api'
+export { default as StoryDetailView } from './StoryDetailView.vue'
 export { default as ClaimBadge } from './components/ClaimBadge.vue'
 export { default as SourceList } from './components/SourceList.vue'
 export { default as StoryCard } from './components/StoryCard.vue'
