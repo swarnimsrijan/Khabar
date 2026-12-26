@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../stories/stories.dart';
 
@@ -11,6 +12,9 @@ class FeedList extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [for (final story in stories) StoryCard(key: ValueKey(story.id), story: story)],
+    children: [
+      for (final story in stories)
+        StoryCard(key: ValueKey(story.id), story: story, onOpen: () => context.push(storyLocation(story.id))),
+    ],
   );
 }

@@ -6,10 +6,13 @@ import 'source_list.dart';
 import 'story_meta.dart';
 
 class StoryCard extends StatelessWidget {
-  const StoryCard({super.key, required this.story, this.openLink = openInBrowser});
+  const StoryCard({super.key, required this.story, this.openLink = openInBrowser, this.onOpen});
 
   final StorySummary story;
   final LinkOpener openLink;
+
+  /// Opens the story's own screen; the headline is only tappable when set.
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +25,11 @@ class StoryCard extends StatelessWidget {
           children: [
             StoryMeta(story),
             const SizedBox(height: 8),
-            Text(story.headline, style: theme.textTheme.titleMedium),
+            InkWell(
+              key: ValueKey('open-${story.id}'),
+              onTap: onOpen,
+              child: Text(story.headline, style: theme.textTheme.titleMedium),
+            ),
             const SizedBox(height: 4),
             Text(story.summary),
             if (story.topics.isNotEmpty) ...[const SizedBox(height: 8), ChipList(story.topics)],
