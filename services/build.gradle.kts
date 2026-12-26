@@ -38,6 +38,8 @@ subprojects {
 		useJUnitPlatform()
 		// Tests are self-contained: no .env, random management ports.
 		environment("MANAGEMENT_PORT", "0")
+		// No config server in unit tests (integration tests start a real one).
+		environment("KHABAR_CONFIG_FAIL_FAST", "false")
 		// Colima: Ryuk must mount the socket at its path inside the VM.
 		if (System.getenv("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE") == null) {
 			environment("TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE", "/var/run/docker.sock")
