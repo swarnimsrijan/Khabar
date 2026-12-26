@@ -69,3 +69,18 @@ Map<String, dynamic> pageJson(List<String> ids, String? next) => {
       'items': [for (final id in ids) storyJson(id)],
       'nextCursor': next,
     };
+
+Map<String, dynamic> storyDetailJson(String id) => {
+      ...storyJson(id),
+      'language': 'en',
+      'claims': [
+        {
+          'text': 'Claim $id',
+          'kind': 'fact',
+          'sourceIds': ['a-$id', 'unknown'],
+        },
+      ],
+      'related': [
+        {...storyJson('$id-r'), 'headline': 'Related $id'},
+      ],
+    };

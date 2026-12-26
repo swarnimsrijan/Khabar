@@ -2,10 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../features/feed/feed.dart';
+import '../features/stories/stories.dart';
 
 /// Each feature owns its screens; the router only maps paths to them.
 final appRouter = GoRouter(
-  routes: [GoRoute(path: '/', builder: (context, state) => const FeedScreen())],
+  routes: [
+    GoRoute(path: '/', builder: (context, state) => const FeedScreen()),
+    GoRoute(path: '/stories/:id', builder: (context, state) => StoryScreen(id: state.pathParameters['id']!)),
+  ],
   errorBuilder: (context, state) => const NotFoundScreen(),
 );
 

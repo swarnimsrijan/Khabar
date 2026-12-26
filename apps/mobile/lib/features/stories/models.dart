@@ -68,3 +68,45 @@ class StorySummary {
       );
 }
 
+
+/// A statement in a story and the sources (article ids) that support it.
+class Claim {
+  const Claim({required this.text, required this.kind, required this.sourceIds});
+
+  final String text;
+  final ClaimKind kind;
+  final List<String> sourceIds;
+
+  factory Claim.fromJson(Map<String, dynamic> json) => Claim(
+        text: json['text'] as String? ?? '',
+        kind: ClaimKind.parse(json['kind']),
+        sourceIds: [for (final s in (json['sourceIds'] as List? ?? const [])) s as String],
+      );
+}
+
+/// Everything the story screen shows.
+class StoryDetail {
+  const StoryDetail({required this.story, required this.language, required this.claims, required this.related});
+
+  final StorySummary story;
+  final String? language;
+  final List<Claim> claims;
+
+  /// Other coverage of the same event.
+  final List<StorySummary> related;
+
+  factory StoryDetail.fromJson(Map<String, dynamic> json) => StoryDetail(
+        story: StorySummary.fromJson(json),
+        language: json['language'] as String?,
+        claims: [for (final c in (json['claims'] as List? ?? const [])) Claim.fromJson(c as Map<String, dynamic>)],
+        related: [
+          for (final r in (json['related'] as List? ?? const [])) StorySummary.fromJson(r as Map<String, dynamic>),
+        ],
+      );
+
+  /// The sources a claim cites, in the claim's order; unknown ids are skipped.
+  List<SourceRef> citationsOf(Claim claim) {
+    final byId = {for (final s in story.sources) s.articleId: s};
+    return [for (final id in claim.sourceIds) ?byId[id]];
+  }
+}
